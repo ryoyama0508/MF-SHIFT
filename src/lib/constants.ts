@@ -65,9 +65,12 @@ export const DEPT_LABELS = new Set([
   "Cs",
   "外科",
   "AGA",
+  "植毛",
   "広報",
   "事務",
   "皮膚科",
+  "皮",
+  "外",
   "経理",
 ]);
 

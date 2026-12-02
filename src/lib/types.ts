@@ -74,6 +74,7 @@ export type DayRecord = {
 export type StaffEditor = {
   name: string;
   column: string;
+  department: string;
   id: string;
   candidate: string;
   days: DayRecord[];
@@ -97,4 +98,6 @@ export type ReviewPayload = {
   drawings: DrawingPending[];
   warnings: string[];
   assumptions: string[];
+  scopeId: string;
+  scopeLabel: string;
 };

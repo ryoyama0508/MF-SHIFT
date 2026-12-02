@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CONVERT_SCOPES } from "@/lib/scopes";
 import type { ReviewPayload } from "@/lib/types";
 import { saveReviewPayload } from "@/lib/session";
 
@@ -15,6 +16,7 @@ export function UploadForm() {
   const [file, setFile] = useState<File | null>(null);
   const [sheets, setSheets] = useState<string[]>([]);
   const [sheet, setSheet] = useState("");
+  const [scopeId, setScopeId] = useState("all");
   const [dragging, setDragging] = useState(false);
   const [loadingSheets, setLoadingSheets] = useState(false);
   const [converting, setConverting] = useState(false);
@@ -57,6 +59,7 @@ export function UploadForm() {
       const body = new FormData();
       body.set("file", file);
       body.set("sheet", sheet);
+      body.set("scope", scopeId);
       const res = await fetch("/api/convert", { method: "POST", body });
       const data = (await res.json()) as ReviewPayload & { error?: string };
       if (!res.ok) throw new Error(data.error || "変換に失敗しました");
@@ -102,24 +105,61 @@ export function UploadForm() {
         )}
       </div>
 
-      <div className="rounded-xl border border-[#ccd9d5] bg-white p-5">
-        <label className="block text-sm font-medium text-[#173831]">対象シート</label>
-        <select
-          className="mt-2 w-full max-w-md rounded-md border border-[#9fb3ac] bg-white px-3 py-2"
-          value={sheet}
-          disabled={!sheets.length || loadingSheets}
-          onChange={(e) => setSheet(e.target.value)}
-        >
-          {!sheets.length && <option value="">{loadingSheets ? "読み込み中…" : "シートなし"}</option>}
-          {sheets.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+      <div className="rounded-xl border border-[#ccd9d5] bg-white p-5 space-y-5">
+        <div>
+          <label className="block text-sm font-medium text-[#173831]">対象シート</label>
+          <select
+            className="mt-2 w-full max-w-md rounded-md border border-[#9fb3ac] bg-white px-3 py-2"
+            value={sheet}
+            disabled={!sheets.length || loadingSheets}
+            onChange={(e) => setSheet(e.target.value)}
+          >
+            {!sheets.length && <option value="">{loadingSheets ? "読み込み中…" : "シートなし"}</option>}
+            {sheets.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <fieldset>
+          <legend className="text-sm font-medium text-[#173831]">変換する範囲</legend>
+          <p className="mt-1 text-sm text-[#4d635c]">
+            部分入力のときは担当部署だけ選んでください。範囲外の列は変換しないので、白い空欄が出勤になりません。
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {CONVERT_SCOPES.map((s) => {
+              const selected = scopeId === s.id;
+              return (
+                <label
+                  key={s.id}
+                  className={
+                    selected
+                      ? "flex cursor-pointer gap-3 rounded-lg border-2 border-[#16594b] bg-[#eaf2ef] px-3 py-3"
+                      : "flex cursor-pointer gap-3 rounded-lg border border-[#ccd9d5] bg-white px-3 py-3 hover:border-[#9fb3ac]"
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="scope"
+                    className="mt-1"
+                    checked={selected}
+                    onChange={() => setScopeId(s.id)}
+                  />
+                  <span>
+                    <span className="block font-medium text-[#173831]">{s.label}</span>
+                    <span className="mt-0.5 block text-xs text-[#4d635c]">{s.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
         <button
           type="button"
-          className="mt-4 rounded-md bg-[#16594b] px-5 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-45"
+          className="rounded-md bg-[#16594b] px-5 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-45"
           disabled={!file || !sheet || converting || loadingSheets}
           onClick={() => void onConvert()}
         >

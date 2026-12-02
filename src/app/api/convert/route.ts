@@ -9,6 +9,7 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const file = form.get("file");
     const sheet = String(form.get("sheet") ?? "").trim();
+    const scope = String(form.get("scope") ?? "all").trim() || "all";
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Excelファイルを選択してください" }, { status: 400 });
     }
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
       config: loadAppConfig(),
       registryCsv: loadRegistryCsv(),
       masterCsv: loadMasterCsv(),
+      scopeId: scope,
     });
     return NextResponse.json(payload);
   } catch (e) {

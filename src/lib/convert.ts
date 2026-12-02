@@ -1,6 +1,7 @@
 import { CLINIC_ID, COORD_RE } from "./constants";
 import { fingerprintPayload, mfHeaderBase64 } from "./csv";
 import { decodeTime, interpret } from "./interpret";
+import { departmentInScope, getScope } from "./scopes";
 import { identifyStaff, loadMaster, loadRegistry } from "./staff";
 import type { AppConfig, DrawingPending, ReviewPayload, StaffEditor, StaffRule } from "./types";
 import { cn, col, formatDate, isoDate, monthDays, monthFor, parseDay } from "./util";
@@ -48,10 +49,12 @@ export type ConvertInput = {
   config: AppConfig;
   registryCsv: string;
   masterCsv: string;
+  scopeId?: string;
 };
 
 export async function convertToReview(input: ConvertInput): Promise<ReviewPayload> {
   const { config } = input;
+  const scope = getScope(input.scopeId);
   if (config.clinic_id !== CLINIC_ID) throw new Error("クリニックIDを変更しないでください");
 
   const xlsx = await XlsxBook.fromBuffer(input.buffer);
@@ -76,8 +79,15 @@ export async function convertToReview(input: ConvertInput): Promise<ReviewPayloa
   const { first, header, last } = locateLayout(xlsx, sh, ym);
   const reg = loadRegistry(input.registryCsv);
   const masterrows = loadMaster(input.masterCsv);
-  const assigned = identifyStaff(xlsx, sh, header, reg, masterrows);
-  if (!assigned.length) throw new Error("スタッフ列を検出できません。確認をお願いします。");
+  const identified = identifyStaff(xlsx, sh, header, reg, masterrows);
+  if (!identified.length) throw new Error("スタッフ列を検出できません。確認をお願いします。");
+
+  const assigned = identified.filter(([, , rule]) => departmentInScope(rule.部署, scope));
+  if (!assigned.length) {
+    throw new Error(
+      `変換範囲「${scope.label}」に該当するスタッフ列がありません。部署ラベル（${(scope.departments ?? []).join("・") || "全部署"}）を確認してください。`,
+    );
+  }
 
   const mergedOverlay = new Map<string, [string, string]>();
   const activeCols = new Set(assigned.map(([c]) => c));
@@ -145,6 +155,7 @@ export async function convertToReview(input: ConvertInput): Promise<ReviewPayloa
     editorStaff.push({
       name: display,
       column: c,
+      department: rule.部署 || "",
       id: sid,
       candidate: sid,
       days,
@@ -213,11 +224,24 @@ export async function convertToReview(input: ConvertInput): Promise<ReviewPayloa
     }
   }
 
+  const skipped = identified.length - assigned.length;
   const assumptions = [
-    "白い空欄 → 出勤（既定 10:00–19:00）",
+    `変換範囲: ${scope.label}${
+      scope.displayDepartments?.length
+        ? `（${scope.displayDepartments.join("・")}）`
+        : scope.departments
+          ? `（${scope.departments.join("・")}）`
+          : "（全部署）"
+    }`,
+    "白い空欄 → 出勤（既定 10:00–19:00）※選択した範囲の列のみ",
     "灰色の空欄 → 休み（非勤務・CSV行なし）",
     "明示的な時刻表記は色より優先",
   ];
+  if (skipped > 0) {
+    warnings.push(
+      `変換範囲外のスタッフ ${skipped} 名は除外しました（未入力の白列が誤って出勤になるのを防ぐため）。`,
+    );
+  }
 
   const payloadBody = {
     month: `${String(ym[0]).padStart(4, "0")}-${String(ym[1]).padStart(2, "0")}`,
@@ -228,6 +252,8 @@ export async function convertToReview(input: ConvertInput): Promise<ReviewPayloa
     drawings,
     warnings,
     assumptions,
+    scopeId: scope.id,
+    scopeLabel: scope.label,
   };
   const json = JSON.stringify(payloadBody);
   return { ...payloadBody, fingerprint: fingerprintPayload(json) };

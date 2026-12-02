@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { formatDepartmentLabel } from "@/lib/scopes";
 import type { DayRecord, ReviewPayload, StaffEditor } from "@/lib/types";
 import { loadReviewPayload } from "@/lib/session";
 
@@ -56,6 +57,11 @@ export function ReviewClient() {
         "白い空欄 → 出勤（既定 10:00–19:00）",
         "灰色の空欄 → 休み（非勤務・CSV行なし）",
       ];
+    }
+    if (!payload.scopeId) payload.scopeId = "all";
+    if (!payload.scopeLabel) payload.scopeLabel = "全員分";
+    for (const s of payload.staff) {
+      if (s.department == null) s.department = "";
     }
     const key = `mf-shift-${payload.fingerprint}`;
     try {
@@ -175,7 +181,9 @@ export function ReviewClient() {
     <div className="space-y-4">
       <header className="rounded-xl border border-[#ccd9d5] bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-[#173831]">Ark Clinic　{data.month} 全員一括確認</h1>
+          <h1 className="text-2xl font-semibold text-[#173831]">
+            Ark Clinic　{data.month}　{data.scopeLabel || "全員分"}の確認
+          </h1>
           <Link href="/" className="text-sm text-[#16594b] underline">
             別ファイルを変換
           </Link>
@@ -197,15 +205,16 @@ export function ReviewClient() {
       </header>
 
       <section className="rounded-xl border border-[#ccd9d5] bg-white p-5">
-        <h2 className="text-lg font-medium text-[#173831]">1. 全スタッフ一覧（IDの確定）</h2>
+        <h2 className="text-lg font-medium text-[#173831]">1. スタッフ一覧（IDの確定）</h2>
         <p className="mt-1 text-sm text-[#4d635c]">
-          全員分をまとめて確認します。薄いオレンジは要注目（ID未設定・注記・意味不明あり）。不要な列は「対象外」にしてください。
+          変換範囲「{data.scopeLabel || "全員分"}」のスタッフだけが表示されます。薄いオレンジは要注目。不要な列は「対象外」にしてください。
         </p>
         <div className="mt-3 overflow-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#dee6e3]">
                 <th className="py-2 pr-2">Excel名</th>
+                <th className="py-2 pr-2">部署</th>
                 <th className="py-2 pr-2">列</th>
                 <th className="py-2 pr-2">MF登録名</th>
                 <th className="py-2 pr-2">勤務</th>
@@ -233,6 +242,7 @@ export function ReviewClient() {
                         </div>
                       ))}
                     </td>
+                    <td className="py-2 pr-2">{formatDepartmentLabel(s.department)}</td>
                     <td className="py-2 pr-2">{s.column}</td>
                     <td className="py-2 pr-2">
                       <select

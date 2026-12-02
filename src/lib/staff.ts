@@ -112,7 +112,8 @@ export function identifyStaff(
     let rule: StaffRule;
     let matchStatus: string;
     if (matches.length === 1) {
-      rule = { ...matches[0] };
+      // 変換範囲の判定は Excel 上の部署ブロックを優先する
+      rule = { ...matches[0], 部署: dept || matches[0].部署 };
       matchStatus = "登録済み対応表";
     } else {
       const role = master.filter((x) => {
