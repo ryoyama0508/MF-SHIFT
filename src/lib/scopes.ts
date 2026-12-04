@@ -30,14 +30,14 @@ export const CONVERT_SCOPES: ConvertScope[] = [
   {
     id: "nurses",
     label: "看護師分",
-    description: "看護師部長向け（院内Ns・外注Ns）",
+    description: "看護師入力者向け（院内Ns・外注Ns）",
     departments: ["Ns", "外"],
     displayDepartments: ["院内Ns", "外注Ns"],
   },
   {
     id: "counselors",
     label: "カウンセラー分",
-    description: "カウンセラー部長向け（Cs）",
+    description: "カウンセラー入力者向け（Cs）",
     departments: ["Cs"],
     displayDepartments: ["Cs"],
   },
