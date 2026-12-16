@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { convertToReview } from "@/lib/convert";
-import { loadAppConfig, loadMasterCsv, loadRegistryCsv } from "@/lib/data";
+import { loadAppConfig, loadExcludedStaffIds, loadMasterCsv, loadRegistryCsv } from "@/lib/data";
+import { filterActiveMaster, serializeMasterCsv } from "@/lib/members";
+import { loadMaster } from "@/lib/staff";
 
 export const maxDuration = 60;
 
@@ -20,13 +22,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "ファイルが大きすぎます（4MBまで）" }, { status: 400 });
     }
 
+    const activeMaster = filterActiveMaster(
+      loadMaster(await loadMasterCsv()),
+      await loadExcludedStaffIds(),
+    );
     const buffer = Buffer.from(await file.arrayBuffer());
     const payload = await convertToReview({
       buffer,
       sheetName: sheet,
       config: loadAppConfig(),
       registryCsv: loadRegistryCsv(),
-      masterCsv: loadMasterCsv(),
+      masterCsv: serializeMasterCsv(activeMaster),
       scopeId: scope,
     });
     return NextResponse.json(payload);

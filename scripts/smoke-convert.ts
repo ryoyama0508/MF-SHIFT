@@ -10,7 +10,7 @@ async function main() {
     sheetName: sheet,
     config: loadAppConfig(),
     registryCsv: loadRegistryCsv(),
-    masterCsv: loadMasterCsv(),
+    masterCsv: await loadMasterCsv(),
   });
   const pending = payload.staff.reduce(
     (n, s) => n + s.days.filter((d) => d.status === "要確認").length,

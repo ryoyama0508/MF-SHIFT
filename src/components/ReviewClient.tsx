@@ -209,6 +209,11 @@ export function ReviewClient() {
         <p className="mt-1 text-sm text-[#4d635c]">
           変換範囲「{data.scopeLabel || "全員分"}」のスタッフだけが表示されます。薄いオレンジは要注目。不要な列は「対象外」にしてください。
         </p>
+        {data.scopeId === "doctors" && (
+          <p className="mt-2 text-sm text-[#4d635c]">
+            院長（加藤）は個別対応が多いため、対象外にチェックを入れています。今月のシフトに含めるときは、チェックを外してください。
+          </p>
+        )}
         <div className="mt-3 overflow-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
@@ -237,7 +242,14 @@ export function ReviewClient() {
                     <td className="py-2 pr-2">
                       <div className="font-medium">{s.name}</div>
                       {notes.map((n) => (
-                        <div key={n} className="mt-0.5 text-xs text-[#91331e]">
+                        <div
+                          key={n}
+                          className={
+                            n.startsWith("院長")
+                              ? "mt-0.5 text-xs text-[#4d635c]"
+                              : "mt-0.5 text-xs text-[#91331e]"
+                          }
+                        >
                           {n}
                         </div>
                       ))}

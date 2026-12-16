@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { UploadForm } from "@/components/UploadForm";
 
 export default function HomePage() {
@@ -21,6 +22,15 @@ export default function HomePage() {
         </p>
       </header>
       <UploadForm />
+      <footer className="mt-10 border-t border-[#dee6e3] pt-6 text-center">
+        <p className="text-sm text-[#4d635c]">スタッフの追加・退職の反映はこちら</p>
+        <Link
+          href="/members"
+          className="mt-2 inline-block text-sm font-medium text-[#16594b] underline underline-offset-2"
+        >
+          メンバー管理はこちら
+        </Link>
+      </footer>
     </main>
   );
 }

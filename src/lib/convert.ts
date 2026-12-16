@@ -1,7 +1,7 @@
 import { CLINIC_ID, COORD_RE } from "./constants";
 import { fingerprintPayload, mfHeaderBase64 } from "./csv";
 import { decodeTime, interpret } from "./interpret";
-import { departmentInScope, getScope } from "./scopes";
+import { departmentInScope, getScope, isClinicDirector } from "./scopes";
 import { identifyStaff, loadMaster, loadRegistry } from "./staff";
 import type { AppConfig, DrawingPending, ReviewPayload, StaffEditor, StaffRule } from "./types";
 import { cn, col, formatDate, isoDate, monthDays, monthFor, parseDay } from "./util";
@@ -147,7 +147,11 @@ export async function convertToReview(input: ConvertInput): Promise<ReviewPayloa
     const note = sparse ? "記入がほぼない列です。未使用なら「今月の対象外」にしてください。" : undefined;
 
     // IDがあれば初期選択に載せる（要確認でも候補を未設定にしない）
+    const directorHold = scope.id === "doctors" && isClinicDirector(display, rule.部署 || "", sid);
     const notes: string[] = [];
+    if (directorHold) {
+      notes.push("院長は個別対応が多いため、最初から対象外にしています。含めるときはチェックを外してください。");
+    }
     if (note) notes.push(note);
     if (!sid) notes.push("メディフォに名前が登録されていなさそうです。対象外にするか、登録名を手選択してください。");
     else if (status !== "確認済") notes.push("対応表上は要確認ですが、候補IDを選択済みにしています。");
@@ -159,6 +163,7 @@ export async function convertToReview(input: ConvertInput): Promise<ReviewPayloa
       id: sid,
       candidate: sid,
       days,
+      excluded: directorHold || undefined,
       note: notes.length ? notes.join(" ") : undefined,
     });
 

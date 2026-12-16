@@ -61,16 +61,32 @@ export function getScope(id: string | null | undefined): ConvertScope {
   return CONVERT_SCOPES.find((s) => s.id === id) ?? CONVERT_SCOPES[0];
 }
 
-function expandDept(token: string): string[] {
-  return DEPT_ALIASES[token] ?? [token];
+function aliasesOf(token: string): Set<string> {
+  const d = token.trim();
+  const set = new Set<string>([d]);
+  for (const [key, values] of Object.entries(DEPT_ALIASES)) {
+    if (key === d || values.includes(d)) {
+      set.add(key);
+      for (const value of values) set.add(value);
+    }
+  }
+  return set;
 }
 
 export function departmentInScope(department: string, scope: ConvertScope): boolean {
   if (!scope.departments) return true;
   const d = department.trim();
   if (!d) return false;
-  const wanted = new Set(scope.departments.flatMap(expandDept));
-  return [...wanted].some((x) => x === d || d.includes(x) || x.includes(d));
+  const have = aliasesOf(d);
+  return scope.departments.some((token) => have.has(token));
+}
+
+/** 院長（加藤雄大）。医師分では個別調整が多いため初期状態で対象外。 */
+export const DIRECTOR_STAFF_ID = "c6dcd24b-c209-4646-875c-6db24ed4c5d5";
+
+export function isClinicDirector(name: string, department: string, staffId: string): boolean {
+  if (staffId === DIRECTOR_STAFF_ID) return true;
+  return name.trim() === "加藤" && department.trim() === "外科";
 }
 
 /** 確認画面用の部署表示（略称を読みやすく） */

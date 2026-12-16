@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/api/convert": ["./data/**/*"],
+    "/api/members": ["./data/**/*"],
+    "/api/members/import": ["./data/**/*"],
+    "/api/members/exclude": ["./data/**/*"],
   },
 };
 
